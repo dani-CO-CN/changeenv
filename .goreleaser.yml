@@ -37,13 +37,11 @@ checksum:
 
 signs:
   - cmd: cosign
-    signature: ${artifact}.sig
-    certificate: ${artifact}.pem
+    signature: ${artifact}.sigstore.json
     args:
       - sign-blob
       - --yes
-      - --output-signature=${signature}
-      - --output-certificate=${certificate}
+      - --bundle=${signature}
       - ${artifact}
     artifacts: checksum
     output: true
@@ -84,7 +82,7 @@ release:
     <details>
     <summary>Verification</summary>
 
-    Checksums are signed with [Cosign](https://github.com/sigstore/cosign). To verify:
+    Checksums are signed with [Cosign](https://github.com/sigstore/cosign) v3 (Sigstore bundle). To verify:
 
     ```bash
     # Download the binary and checksum files
@@ -92,8 +90,7 @@ release:
     cosign verify-blob \
       --certificate-identity "https://github.com/dani-CO-CN/changeenv/.github/workflows/main.yml@{{ .Env.GITHUB_REF }}" \
       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-      --signature checksums.txt.sig \
-      --certificate checksums.txt.pem \
+      --bundle checksums.txt.sigstore.json \
       checksums.txt
 
     # Verify the binary checksum

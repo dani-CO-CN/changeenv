@@ -67,7 +67,7 @@ jobs:
         echo "Tagged $next (previous: ${latest:-none})"
 
     - name: Install Cosign
-      uses: sigstore/cosign-installer@v3
+      uses: sigstore/cosign-installer@v4.1.4
 
     - name: Run GoReleaser
       uses: goreleaser/goreleaser-action@v6
