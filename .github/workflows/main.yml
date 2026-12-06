@@ -1,11 +1,20 @@
-name: publish release
+name: publish changeenv release
 on:
   push:
-    tags: '*'
+    branches: [main]
+    tags: ['*']
+    # Path filters apply to branch pushes only; tag pushes always run.
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
 
 permissions:
   contents: write
   id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -19,7 +28,40 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: '1.25'
+        go-version-file: go.mod
+
+    - name: Test
+      run: |
+        go vet ./...
+        go test ./...
+
+    # On merges to main, tag the next version from the Conventional Commits
+    # since the last release: `type!:` or `BREAKING CHANGE:` -> major,
+    # `feat:` -> minor, anything else -> patch. Tags pushed with
+    # GITHUB_TOKEN do not start another workflow run. If HEAD is already
+    # tagged (e.g. a rerun after a failed release), reuse that tag.
+    - name: Tag next version
+      if: github.ref_type == 'branch'
+      run: |
+        existing=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)
+        if [ -n "$existing" ]; then
+          echo "HEAD is already tagged $existing; releasing it"
+          exit 0
+        fi
+        latest=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)
+        log=$(git log --format='%s%n%b' ${latest:+"$latest..HEAD"})
+        IFS=. read -r major minor patch <<< "${latest#v}"
+        major=${major:-0} minor=${minor:-0} patch=${patch:-0}
+        if grep -qE '^[a-z]+(\([^)]*\))?!:|^BREAKING[ -]CHANGE:' <<< "$log"; then
+          next="v$((major + 1)).0.0"
+        elif grep -qE '^feat(\([^)]*\))?:' <<< "$log"; then
+          next="v${major}.$((minor + 1)).0"
+        else
+          next="v${major}.${minor}.$((patch + 1))"
+        fi
+        git tag "$next"
+        git push origin "$next"
+        echo "Tagged $next (previous: ${latest:-none})"
 
     - name: Install Cosign
       uses: sigstore/cosign-installer@v3

@@ -92,3 +92,17 @@ go run ./cmd/changeenv --help
 ```
 
 The CLI logic lives in `cmd/changeenv/main.go` and uses Cobra for argument parsing. The path handling helpers are located in `internal/envpath`.
+
+### Releases
+Every merge to `main` that changes more than Markdown files or `LICENSE` runs the tests, tags the next version and publishes a release with GoReleaser. The version is derived from the [Conventional Commits](https://www.conventionalcommits.org/) since the last `vX.Y.Z` tag:
+
+| Commit messages contain | Bump | Example |
+|---|---|---|
+| `type!:` or a `BREAKING CHANGE:` footer | major | `v0.4.2` → `v1.0.0` |
+| `feat:` | minor | `v0.4.2` → `v0.5.0` |
+| anything else (`fix:`, `chore:`, …) | patch | `v0.4.2` → `v0.4.3` |
+
+Pushing a tag by hand (e.g. `git tag v0.5.0 && git push origin v0.5.0`) still releases that tag; later merges continue from it.
+
+### Dependency updates
+[Renovate](https://docs.renovatebot.com/) (`renovate.json`) opens update PRs every Monday before 6am. Non-major Go module and GitHub Actions updates are grouped into one PR each; major updates get their own PR. Go module bumps are committed as `fix:` (they change the shipped binary and trigger a patch release), action bumps as `chore:`. Pull requests run `go vet` and `go test` via `.github/workflows/ci.yml`.
