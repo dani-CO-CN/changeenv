@@ -4,9 +4,12 @@ on:
     branches: [main]
     tags: ['*']
     # Path filters apply to branch pushes only; tag pushes always run.
+    # CI-only changes (e.g. Renovate action bumps) don't cut a release.
     paths-ignore:
       - '**.md'
       - 'LICENSE'
+      - '.github/**'
+      - 'renovate.json'
 
 permissions:
   contents: write
