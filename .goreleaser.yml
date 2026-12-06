@@ -74,7 +74,8 @@ changelog:
 release:
   draft: false
   prerelease: auto
-  mode: append
+  mode: keep-existing
+  replace_existing_artifacts: true
   header: |
     ## changeenv {{ .Tag }}
 
@@ -89,7 +90,7 @@ release:
     # Download the binary and checksum files
     # Verify the checksums file signature
     cosign verify-blob \
-      --certificate-identity "https://github.com/dani-CO-CN/changeenv/.github/workflows/main.yml@refs/tags/{{ .Tag }}" \
+      --certificate-identity "https://github.com/dani-CO-CN/changeenv/.github/workflows/main.yml@{{ .Env.GITHUB_REF }}" \
       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
       --signature checksums.txt.sig \
       --certificate checksums.txt.pem \
